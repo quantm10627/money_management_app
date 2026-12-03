@@ -43,6 +43,9 @@ class TransactionsProvider extends ChangeNotifier {
   /// Tổng chi của tháng đang chọn.
   int get monthTotal => _days.fold(0, (sum, d) => sum + d.total);
 
+  /// Đồng hồ dùng chung (form lấy giờ mặc định từ đây để test cố định được).
+  DateTime Function() get clock => _clock;
+
   /// Không cho đi quá tháng hiện tại.
   bool get canGoNext => _month.isBefore(startOfMonth(_clock()));
 
@@ -90,7 +93,17 @@ class TransactionsProvider extends ChangeNotifier {
     await _afterWrite();
   }
 
+  /// Xóa giao dịch. Bỏ khỏi danh sách ngay (đồng bộ) trước khi ghi DB, để
+  /// widget `Dismissible` vừa vuốt được gỡ khỏi cây ngay lập tức.
   Future<void> delete(int id) async {
+    _days = [
+      for (final d in _days)
+        DayGroup(d.day, [
+          for (final t in d.transactions)
+            if (t.id != id) t,
+        ]),
+    ];
+    _notify();
     await _repo.delete(id);
     await _afterWrite();
   }
