@@ -1,0 +1,124 @@
+import 'package:flutter/foundation.dart' hide Category;
+
+import '../data/transaction_repository.dart';
+import '../models/category.dart';
+import '../models/transaction_item.dart';
+import '../utils/formatters.dart';
+import '../utils/month_days.dart';
+import 'data_changes.dart';
+
+/// State của tab Giao dịch: tháng đang chọn, danh sách ngày và loại dịch vụ.
+class TransactionsProvider extends ChangeNotifier {
+  final TransactionRepository _repo;
+  final DataChanges _changes;
+  final DateTime Function() _clock;
+
+  DateTime _month;
+  List<Category> _categories = const [];
+  Map<int, Category> _categoriesById = const {};
+  List<DayGroup> _days = const [];
+  bool _loading = false;
+  bool _loaded = false;
+  bool _disposed = false;
+  int _seenVersion;
+  int _loadToken = 0;
+
+  TransactionsProvider(this._repo, this._changes, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now,
+      _month = startOfMonth((clock ?? DateTime.now)()),
+      _seenVersion = _changes.transactionsVersion {
+    _changes.addListener(_onDataChanged);
+  }
+
+  /// Ngày đầu của tháng đang chọn.
+  DateTime get month => _month;
+  List<Category> get categories => _categories;
+  Map<int, Category> get categoriesById => _categoriesById;
+  List<DayGroup> get days => _days;
+  bool get loading => _loading;
+
+  /// Đã tải xong ít nhất một lần.
+  bool get loaded => _loaded;
+
+  /// Tổng chi của tháng đang chọn.
+  int get monthTotal => _days.fold(0, (sum, d) => sum + d.total);
+
+  /// Không cho đi quá tháng hiện tại.
+  bool get canGoNext => _month.isBefore(startOfMonth(_clock()));
+
+  Category? categoryOf(TransactionItem t) => _categoriesById[t.categoryId];
+
+  /// Tải loại dịch vụ (một lần) và giao dịch của tháng đang chọn.
+  Future<void> load() async {
+    final token = ++_loadToken;
+    final month = _month;
+    _loading = true;
+    _notify();
+    if (_categories.isEmpty) {
+      final cats = await _repo.getCategories();
+      if (_disposed) return;
+      _categories = List.unmodifiable(cats);
+      _categoriesById = {for (final c in cats) c.id: c};
+    }
+    final txs = await _repo.getByMonth(month);
+    if (_disposed || token != _loadToken) return;
+    _days = buildMonthDays(month, txs, now: _clock());
+    _loading = false;
+    _loaded = true;
+    _notify();
+  }
+
+  Future<void> previousMonth() {
+    _month = addMonths(_month, -1);
+    return load();
+  }
+
+  Future<void> nextMonth() async {
+    if (!canGoNext) return;
+    _month = addMonths(_month, 1);
+    return load();
+  }
+
+  Future<TransactionItem> add(TransactionItem item) async {
+    final saved = await _repo.insert(item);
+    await _afterWrite();
+    return saved;
+  }
+
+  Future<void> update(TransactionItem item) async {
+    await _repo.update(item);
+    await _afterWrite();
+  }
+
+  Future<void> delete(int id) async {
+    await _repo.delete(id);
+    await _afterWrite();
+  }
+
+  /// Tải lại rồi báo cho provider khác. Đánh dấu trước phiên bản mình tạo ra
+  /// để không tự tải lại lần nữa khi nhận chính thông báo đó.
+  Future<void> _afterWrite() async {
+    await load();
+    if (_disposed) return;
+    _seenVersion = _changes.transactionsVersion + 1;
+    _changes.transactionsChanged();
+  }
+
+  void _onDataChanged() {
+    final version = _changes.transactionsVersion;
+    if (version == _seenVersion) return;
+    _seenVersion = version;
+    load();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _changes.removeListener(_onDataChanged);
+    super.dispose();
+  }
+}
