@@ -53,3 +53,6 @@ app.*.map.json
 key.properties
 android/local.properties
 expense_app.iml
+
+# Claude worktrees
+.claude/worktrees/
