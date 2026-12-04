@@ -16,7 +16,6 @@ void main() {
   Future<TransactionItem? Function()> openForm(
     WidgetTester tester, {
     TransactionItem? existing,
-    TransactionItem? prefill,
   }) async {
     TransactionItem? result;
     await tester.pumpWidget(
@@ -31,7 +30,6 @@ void main() {
                       builder: (_) => TransactionFormScreen(
                         categories: categories,
                         existing: existing,
-                        prefill: prefill,
                         clock: () => now,
                       ),
                     ),
@@ -104,17 +102,15 @@ void main() {
     expect(tx.categoryId, 2);
     expect(tx.note, 'Grab');
     expect(tx.createdAt, now);
-    expect(tx.source, TransactionSource.manual);
   });
 
-  testWidgets('sửa giữ id, nguồn và cho xóa ghi chú', (tester) async {
+  testWidgets('sửa giữ id và cho xóa ghi chú', (tester) async {
     final existing = TransactionItem(
       id: 7,
       amount: 150000,
       categoryId: 3,
       note: 'Áo',
       createdAt: DateTime(2025, 9, 1, 20, 5),
-      source: TransactionSource.bankNotification,
     );
     final result = await openForm(tester, existing: existing);
     expect(find.text('Sửa giao dịch'), findsOneWidget);
@@ -132,31 +128,5 @@ void main() {
     expect(tx.categoryId, 3);
     expect(tx.note, isNull);
     expect(tx.createdAt, DateTime(2025, 9, 1, 20, 5));
-    expect(tx.source, TransactionSource.bankNotification);
-  });
-
-  testWidgets('prefill điền sẵn số tiền, thời gian và nguồn', (tester) async {
-    final prefill = TransactionItem(
-      amount: 150000,
-      categoryId: 0, // chưa phân loại
-      createdAt: DateTime(2025, 10, 11, 7, 45),
-      source: TransactionSource.bankNotification,
-    );
-    final result = await openForm(tester, prefill: prefill);
-    expect(find.text('Thêm giao dịch'), findsOneWidget);
-    expect(find.text('150.000'), findsOneWidget);
-    expect(find.text('07:45'), findsOneWidget);
-
-    await save(tester);
-    expect(find.text('Chọn loại dịch vụ'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('category-1')));
-    await save(tester);
-    final tx = result()!;
-    expect(tx.id, isNull);
-    expect(tx.amount, 150000);
-    expect(tx.categoryId, 1);
-    expect(tx.createdAt, DateTime(2025, 10, 11, 7, 45));
-    expect(tx.source, TransactionSource.bankNotification);
   });
 }

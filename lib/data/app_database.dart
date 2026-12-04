@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Mở và khởi tạo cơ sở dữ liệu SQLite (DB version 1, đủ 4 bảng).
+/// Mở và khởi tạo cơ sở dữ liệu SQLite (DB version 1, 3 bảng).
 class AppDatabase {
   static const fileName = 'expense_app.db';
   static const version = 1;
@@ -57,8 +57,7 @@ class AppDatabase {
         amount INTEGER NOT NULL CHECK (amount > 0),
         category_id INTEGER NOT NULL REFERENCES categories(id),
         note TEXT,
-        created_at INTEGER NOT NULL,
-        source TEXT NOT NULL DEFAULT 'manual'
+        created_at INTEGER NOT NULL
       )
     ''');
     batch.execute(
@@ -71,16 +70,6 @@ class AppDatabase {
         month TEXT NOT NULL,
         limit_amount INTEGER NOT NULL CHECK (limit_amount > 0),
         UNIQUE(category_id, month)
-      )
-    ''');
-    batch.execute('''
-      CREATE TABLE pending_bank_events (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        amount INTEGER NOT NULL,
-        occurred_at INTEGER NOT NULL,
-        bank TEXT NOT NULL,
-        raw_hash TEXT NOT NULL UNIQUE,
-        status TEXT NOT NULL DEFAULT 'pending'
       )
     ''');
     for (final (name, icon) in seedCategories) {

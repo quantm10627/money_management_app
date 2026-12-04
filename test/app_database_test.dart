@@ -18,7 +18,6 @@ void main() {
       'categories',
       'transactions',
       'budgets',
-      'pending_bank_events',
     });
   });
 
@@ -46,21 +45,6 @@ void main() {
         'month': '2025-10',
         'limit_amount': 2000,
       }),
-      throwsA(isA<DatabaseException>()),
-    );
-  });
-
-  test('pending_bank_events raw_hash UNIQUE', () async {
-    final row = {
-      'amount': 1000,
-      'occurred_at': 0,
-      'bank': 'x',
-      'raw_hash': 'h',
-      'status': 'pending',
-    };
-    await db.insert('pending_bank_events', row);
-    expect(
-      () => db.insert('pending_bank_events', row),
       throwsA(isA<DatabaseException>()),
     );
   });

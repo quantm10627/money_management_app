@@ -31,7 +31,6 @@ void main() {
         categoryId: 2,
         note: 'Grab',
         createdAt: DateTime(2025, 10, 12, 8, 30),
-        source: TransactionSource.bankNotification,
       ),
     );
     expect(saved.id, isNotNull);
@@ -40,7 +39,6 @@ void main() {
     expect(read.categoryId, 2);
     expect(read.note, 'Grab');
     expect(read.createdAt, DateTime(2025, 10, 12, 8, 30));
-    expect(read.source, TransactionSource.bankNotification);
   });
 
   test('sửa giao dịch', () async {

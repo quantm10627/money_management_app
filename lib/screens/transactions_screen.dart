@@ -14,11 +14,7 @@ class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
 
   /// Mở form thêm giao dịch mới rồi lưu qua [TransactionsProvider].
-  /// [prefill] dùng cho giao dịch từ thông báo ngân hàng.
-  static Future<TransactionItem?> openAddForm(
-    BuildContext context, {
-    TransactionItem? prefill,
-  }) async {
+  static Future<TransactionItem?> openAddForm(BuildContext context) async {
     final provider = context.read<TransactionsProvider>();
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (provider.categories.isEmpty) await provider.load();
@@ -27,7 +23,6 @@ class TransactionsScreen extends StatefulWidget {
       MaterialPageRoute(
         builder: (_) => TransactionFormScreen(
           categories: provider.categories,
-          prefill: prefill,
           clock: provider.clock,
         ),
       ),

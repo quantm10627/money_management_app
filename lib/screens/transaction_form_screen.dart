@@ -8,14 +8,10 @@ import '../utils/money_input_formatter.dart';
 /// Form thêm/sửa giao dịch. Màn này **không ghi DB**: bấm Lưu sẽ `pop` kèm
 /// [TransactionItem] kết quả, nơi gọi tự lưu.
 ///
-/// - [existing]: sửa giao dịch đã có (giữ nguyên `id` và `source`).
-/// - [prefill]: giao dịch mới có sẵn số tiền / thời gian / nguồn (luồng
-///   thông báo ngân hàng). `categoryId` của prefill chỉ được chọn sẵn nếu
-///   có trong [categories].
+/// - [existing]: sửa giao dịch đã có (giữ nguyên `id`).
 class TransactionFormScreen extends StatefulWidget {
   final List<Category> categories;
   final TransactionItem? existing;
-  final TransactionItem? prefill;
 
   /// Đồng hồ cho giá trị mặc định "bây giờ" (test truyền giờ cố định).
   final DateTime Function()? clock;
@@ -24,7 +20,6 @@ class TransactionFormScreen extends StatefulWidget {
     super.key,
     required this.categories,
     this.existing,
-    this.prefill,
     this.clock,
   });
 
@@ -46,7 +41,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   @override
   void initState() {
     super.initState();
-    final base = widget.existing ?? widget.prefill;
+    final base = widget.existing;
     final amount = base?.amount;
     _amount = TextEditingController(
       text: amount != null && amount > 0 ? formatThousands(amount) : '',
@@ -105,14 +100,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final note = _note.text.trim();
-    final base = widget.existing ?? widget.prefill;
     final result = TransactionItem(
       id: widget.existing?.id,
       amount: parseMoney(_amount.text)!,
       categoryId: _categoryId!,
       note: note.isEmpty ? null : note,
       createdAt: _dateTime,
-      source: base?.source ?? TransactionSource.manual,
     );
     Navigator.of(context).pop(result);
   }
@@ -132,7 +125,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             TextFormField(
               key: const Key('amountField'),
               controller: _amount,
-              autofocus: !widget.isEdit && widget.prefill == null,
+              autofocus: !widget.isEdit,
               keyboardType: TextInputType.number,
               inputFormatters: [MoneyInputFormatter()],
               style: text.headlineSmall,

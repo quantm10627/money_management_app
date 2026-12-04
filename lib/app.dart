@@ -8,34 +8,17 @@ import 'providers/budgets_provider.dart';
 import 'providers/data_changes.dart';
 import 'providers/transactions_provider.dart';
 import 'screens/budgets_screen.dart';
-import 'screens/settings_screen.dart';
 import 'screens/transactions_screen.dart';
-import 'services/debug_notification_log.dart';
-import 'services/notification_permissions.dart';
-import 'services/settings_store.dart';
 
 class ExpenseApp extends StatelessWidget {
   final Database db;
-  final SettingsStore settings;
-  final NotificationPermissions permissions;
-  final DebugNotificationLog debugLog;
-
-  const ExpenseApp({
-    super.key,
-    required this.db,
-    required this.settings,
-    required this.permissions,
-    required this.debugLog,
-  });
+  const ExpenseApp({super.key, required this.db});
 
   @override
   Widget build(BuildContext context) {
     final txRepo = TransactionRepository(db);
     return MultiProvider(
       providers: [
-        Provider.value(value: settings),
-        Provider.value(value: permissions),
-        ChangeNotifierProvider.value(value: debugLog),
         ChangeNotifierProvider(create: (_) => DataChanges()),
         ChangeNotifierProvider(
           create: (ctx) =>
@@ -79,18 +62,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_index == 0 ? 'Giao dịch' : 'Ngân sách'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Cài đặt',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(_index == 0 ? 'Giao dịch' : 'Ngân sách')),
       body: IndexedStack(
         index: _index,
         children: const [TransactionsScreen(), BudgetsScreen()],
