@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Các icon được phép dùng cho loại dịch vụ. Dùng bảng tra hằng số thay vì
 /// `IconData(codePoint)` để bản release vẫn tree-shake được font icon.

@@ -2,7 +2,7 @@ import 'package:expense_app/data/app_database.dart';
 import 'package:expense_app/models/category.dart';
 import 'package:expense_app/models/transaction_item.dart';
 import 'package:expense_app/screens/transaction_form_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
