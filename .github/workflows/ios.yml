@@ -1,9 +1,11 @@
-# Build file IPA chưa ký để tự cài lên iPhone bằng Sideloadly (Apple ID miễn phí).
-# Chạy tay: tab Actions -> "Build iOS (IPA chưa ký)" -> Run workflow.
-# Tải file ở mục Artifacts của lần chạy.
+# Build file IPA chưa ký; người dùng tự ký bằng chứng chỉ của mình rồi cài.
+# Tự chạy khi push lên main, hoặc chạy tay: Actions -> "Build iOS (IPA chưa ký)"
+# -> Run workflow. Tải file ở mục Artifacts của lần chạy.
 name: Build iOS (IPA chưa ký)
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 env:
