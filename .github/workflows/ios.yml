@@ -1,0 +1,45 @@
+# Build file IPA chưa ký để tự cài lên iPhone bằng Sideloadly (Apple ID miễn phí).
+# Chạy tay: tab Actions -> "Build iOS (IPA chưa ký)" -> Run workflow.
+# Tải file ở mục Artifacts của lần chạy.
+name: Build iOS (IPA chưa ký)
+
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  build-ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Đóng gói IPA
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry ChiTieu.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChiTieu-ipa
+          path: ChiTieu.ipa
+          retention-days: 30

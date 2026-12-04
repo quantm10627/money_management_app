@@ -1,7 +1,7 @@
 # Chi tiêu
 
-App Android ghi chi tiêu cá nhân, gọn hơn Money Lover. Dữ liệu chỉ nằm trên máy:
-không đăng nhập, không server, không đồng bộ cloud.
+App ghi chi tiêu cá nhân cho Android và iPhone, gọn hơn Money Lover. Dữ liệu
+chỉ nằm trên máy: không đăng nhập, không server, không đồng bộ cloud.
 
 ## Tính năng
 
@@ -13,19 +13,13 @@ không đăng nhập, không server, không đồng bộ cloud.
 2. **Ngân sách theo loại dịch vụ.** Đặt hạn mức cho từng loại trong từng tháng,
    xem đã chi / hạn mức, số còn lại và thanh tiến độ. Màu cảnh báo khi đạt 80%,
    báo "Vượt X đ" khi quá 100%. Có nút "Sao chép hạn mức tháng trước".
-3. **Bắt thông báo ngân hàng (chỉ Android).** App đọc thông báo biến động số dư
-   của ngân hàng bạn chọn. Khi có khoản tiền ra, app gửi thông báo "Bạn vừa chi
-   …đ – bấm để phân loại"; bấm vào sẽ mở form đã điền sẵn số tiền và thời gian.
-   Khoản chưa phân loại vẫn được giữ trong màn "Chờ phân loại" để xử lý sau
-   hoặc bỏ qua. Tiền vào, OTP và tin khuyến mãi bị bỏ qua; cùng một thông báo
-   không bị ghi hai lần.
 
 Loại dịch vụ có sẵn: Ăn uống, Di chuyển, Mua sắm, Hóa đơn, Giải trí, Khác.
 
 ## Yêu cầu
 
 - Flutter (đang dùng 3.50) và Android SDK, JDK 17.
-- Điện thoại Android 8.0 trở lên (`minSdk` 26).
+- Android 8.0 trở lên (`minSdk` 26), hoặc iPhone chạy iOS 15 trở lên.
 
 ## Cách chạy
 
@@ -47,47 +41,36 @@ File APK nằm ở `build/app/outputs/flutter-apk/` (`app-debug.apk` hoặc
 `app-release.apk`). Copy sang điện thoại và cài (cho phép cài từ nguồn không
 xác định nếu máy hỏi).
 
-## Cấp quyền cho tính năng 3
+## Cài lên iPhone (không qua App Store)
 
-Mở app, bấm icon cài đặt trên thanh tiêu đề:
+Không cần máy Mac: file IPA được build trên máy Mac của GitHub Actions, rồi cài
+từ Windows bằng Sideloadly và Apple ID miễn phí.
 
-1. **Truy cập thông báo:** bấm "Mở cài đặt", tìm "Chi tiêu" trong danh sách và
-   bật. Quay lại app, trạng thái sẽ đổi thành "Đã bật".
-2. **Hiện thông báo của app:** trên Android 13 trở lên, bấm "Cho phép" để app
-   được gửi thông báo nhắc phân loại.
-3. **Ngân hàng của bạn:** tích chọn ngân hàng/ví bạn dùng. App chỉ đọc thông
-   báo của các app đã chọn.
+1. **Build IPA:** đẩy code lên một repo GitHub **riêng tư**, vào tab
+   **Actions → "Build iOS (IPA chưa ký)" → Run workflow**. Khoảng 10–15 phút
+   sau, tải `ChiTieu-ipa` ở mục **Artifacts** và giải nén ra `ChiTieu.ipa`.
+2. **Chuẩn bị Windows:** cài [Sideloadly](https://sideloadly.io), cùng iTunes
+   và iCloud bản tải từ trang Apple (không dùng bản Microsoft Store).
+3. **Cài:** cắm iPhone vào máy, bấm "Tin cậy" trên điện thoại. Mở Sideloadly,
+   kéo `ChiTieu.ipa` vào, nhập Apple ID, bấm Start.
+4. **Trên iPhone:**
+   - Cài đặt → Cài đặt chung → Quản lý VPN & thiết bị → chọn Apple ID của bạn →
+     Tin cậy.
+   - iOS 16 trở lên: Cài đặt → Quyền riêng tư & Bảo mật → **Chế độ nhà phát
+     triển** → bật, máy sẽ khởi động lại.
 
-### Tắt tối ưu pin
-
-Nếu app không nhận được thông báo ngân hàng khi chạy nền:
-
-- Chung: Cài đặt điện thoại → Ứng dụng → Chi tiêu → Pin → chọn "Không hạn
-  chế" (hoặc tắt "Tối ưu hóa pin").
-- **Xiaomi (MIUI/HyperOS):** bật "Tự khởi chạy" cho Chi tiêu, và trong Tiết
-  kiệm pin chọn "Không hạn chế". Có thể khóa app trong màn đa nhiệm.
-- **Oppo / Realme (ColorOS):** Cài đặt → Pin → cho phép "Hoạt động nền" và
-  "Tự khởi chạy" cho Chi tiêu.
-- **Samsung (One UI):** Cài đặt → Chăm sóc thiết bị → Pin → giới hạn sử dụng
-  nền: bỏ Chi tiêu khỏi "Ứng dụng ngủ"/"Ngủ sâu", thêm vào "Ứng dụng không bao
-  giờ ngủ".
-
-Tên mục có thể khác đôi chút tùy phiên bản hệ điều hành.
+**Giới hạn của Apple ID miễn phí:** app chỉ chạy được **7 ngày**, sau đó phải
+cài lại bằng Sideloadly (hoặc bật tự làm mới qua Wi-Fi trong Sideloadly).
+Cài đè cùng bundle ID thì **dữ liệu vẫn giữ nguyên**; đừng gỡ app trước khi
+cài lại, gỡ app là mất dữ liệu. Mỗi Apple ID miễn phí cài tối đa 3 app tự ký.
 
 ## Quyền riêng tư
 
-- Mọi dữ liệu (giao dịch, ngân sách, cài đặt) chỉ lưu trong SQLite và file cài
-  đặt trên máy. App không gọi mạng, không có analytics.
-- App không lưu nội dung gốc của thông báo ngân hàng; chỉ giữ số tiền, thời
-  điểm, tên ngân hàng và một mã hash để chống trùng. Riêng bản debug có màn
-  "Nhật ký thông báo" để lấy mẫu phục vụ viết luật đọc; màn này không có trong
-  bản release.
+Mọi dữ liệu (giao dịch, ngân sách) chỉ lưu trong SQLite trên máy. App không
+gọi mạng, không có analytics.
 
 ## Giới hạn
 
-- **Không hỗ trợ iOS:** iOS không cho app đọc thông báo của app khác, nên tính
-  năng 3 không làm được. App chỉ build cho Android.
-- **Đọc thông báo ngân hàng mới có luật chung** cho dạng "biến động số dư" phổ
-  biến (số tiền có dấu `+`/`-` hoặc chữ "tăng/giảm" kèm đơn vị tiền). Luật riêng
-  cho Vietcombank sẽ được viết khi có mẫu thông báo thật. Một số package name
-  ngân hàng trong danh sách chưa được xác minh trên máy thật.
+- Không đăng nhập, không đồng bộ: dữ liệu ở máy nào chỉ nằm ở máy đó. Không có
+  sao lưu tự động, gỡ app là mất dữ liệu.
+- Không lên Google Play hay App Store; chỉ cài tay cho máy cá nhân.

@@ -2,9 +2,9 @@
 
 ## Nhiệm vụ
 
-Claude **tự thực hiện toàn bộ quy trình** xây dựng app, từ tạo project đến file APK release: viết code, viết test, chạy kiểm tra, sửa lỗi, commit. Người dùng chỉ làm những việc mà AI không làm thay được (xem mục "Khi nào dừng lại hỏi").
+Claude **tự thực hiện toàn bộ quy trình** xây dựng app, từ tạo project đến file APK release và IPA cho iPhone: viết code, viết test, chạy kiểm tra, sửa lỗi, commit. Người dùng chỉ làm những việc mà AI không làm thay được (xem mục "Khi nào dừng lại hỏi").
 
-- App Android ghi chi tiêu cá nhân, đơn giản hơn Money Lover, chỉ có 3 tính năng.
+- App ghi chi tiêu cá nhân cho Android và iPhone, chỉ dùng cá nhân (không lên Google Play/App Store), đơn giản hơn Money Lover, có 2 tính năng. Tính năng đọc thông báo ngân hàng đã bị bỏ (2026-12-04).
 - Kế hoạch gốc (lộ trình, sơ đồ): https://claude.ai/artifact/9y24CUGd2q4c4VbgsvzVHM
 - Luôn trả lời và viết commit message bằng **tiếng Việt**. Code, tên biến, tên file dùng tiếng Anh.
 
@@ -19,8 +19,8 @@ Claude **tự thực hiện toàn bộ quy trình** xây dựng app, từ tạo 
 
 ### Khi nào dừng lại hỏi người dùng
 
-- Cần thao tác trên **điện thoại thật**: cắm máy, bật USB debugging, cấp quyền "Truy cập thông báo", thử chuyển khoản.
-- Cần **dữ liệu thật**: tên ngân hàng người dùng dùng và mẫu nội dung thông báo (giai đoạn 3).
+- Cần thao tác trên **điện thoại thật**: cắm máy, bật USB debugging, cài IPA bằng Sideloadly, tin cậy nhà phát triển trên iPhone.
+- Cần tài khoản: tạo repo GitHub riêng tư, push, chạy workflow, Apple ID.
 - Cài phần mềm hệ thống cần quyền admin, hoặc cần tạo tài khoản.
 - Muốn thêm package ngoài danh sách ở mục Công nghệ, hoặc làm gì ngoài phạm vi.
 
@@ -35,13 +35,13 @@ Claude **tự thực hiện toàn bộ quy trình** xây dựng app, từ tạo 
 
 | Thành phần | Lựa chọn |
 | --- | --- |
-| Framework | Flutter (Dart), chỉ build Android, `minSdk` 26 |
+| Framework | Flutter (Dart), Android `minSdk` 26 và iOS 15+ |
 | Cơ sở dữ liệu | SQLite qua `sqflite`, viết SQL thủ công, không dùng ORM |
 | Test database | `sqflite_common_ffi` (dev dependency) để chạy SQLite trong unit test |
 | Quản lý state | `provider` |
 | Định dạng ngày, tiền | `intl` (locale `vi_VN`) |
-| Đọc thông báo ngân hàng | `notification_listener_service` (kiểm tra phiên bản mới nhất khi cài) |
-| Gửi thông báo của app | `flutter_local_notifications` |
+| Giao diện | `material_ui` (thay `flutter/material.dart` đã deprecated) |
+| Build iOS | GitHub Actions `macos-latest` (`.github/workflows/ios.yml`), IPA chưa ký, cài bằng Sideloadly + Apple ID miễn phí |
 
 Dữ liệu chỉ lưu trên máy: không có server, không đăng nhập, không đồng bộ cloud.
 
@@ -51,42 +51,34 @@ Dữ liệu chỉ lưu trên máy: không có server, không đăng nhập, khô
 lib/
   main.dart
   app.dart                  # MaterialApp, theme, điều hướng
-  models/                   # Category, TransactionItem, Budget, PendingBankEvent
+  models/                   # Category, TransactionItem, Budget
   data/
     app_database.dart       # mở DB, onCreate, seed categories
     transaction_repository.dart
     budget_repository.dart
-    pending_repository.dart
   providers/                # ChangeNotifier cho từng màn hình
   screens/
     transactions_screen.dart   # tính năng 1
     transaction_form_screen.dart
     budgets_screen.dart        # tính năng 2
     budget_form_screen.dart
-    pending_screen.dart        # giao dịch ngân hàng chờ phân loại
-    settings_screen.dart       # bật quyền đọc thông báo, chọn ngân hàng
   widgets/                  # DaySection, TransactionTile, BudgetProgress
-  services/
-    bank_notification_service.dart
-    bank_parser.dart        # regex, thuần Dart, không phụ thuộc Flutter
-    local_notification_service.dart
   utils/formatters.dart     # tiền, giờ, tháng
 test/
 ```
 
-## Thiết kế dữ liệu (DB version 1, tạo đủ 4 bảng ngay từ đầu)
+## Thiết kế dữ liệu (DB version 1, 3 bảng)
 
 | Bảng | Cột | Ghi chú |
 | --- | --- | --- |
 | `categories` | `id`, `name`, `icon` | Seed: Ăn uống, Di chuyển, Mua sắm, Hóa đơn, Giải trí, Khác. `icon` là `codePoint` của Material Icon |
-| `transactions` | `id`, `amount`, `category_id`, `note`, `created_at`, `source` | `source`: `manual` hoặc `bank_notification` |
+| `transactions` | `id`, `amount`, `category_id`, `note`, `created_at` | |
 | `budgets` | `id`, `category_id`, `month`, `limit_amount` | `UNIQUE(category_id, month)` |
-| `pending_bank_events` | `id`, `amount`, `occurred_at`, `bank`, `raw_hash`, `status` | `raw_hash` UNIQUE để chống trùng. `status`: `pending`, `done`, `dismissed` |
 
 ### Quy ước bắt buộc
 
 - Tiền (`amount`, `limit_amount`) là **số nguyên VND**, không dùng `double`.
-- Thời gian (`created_at`, `occurred_at`) là **mili giây** từ epoch, theo giờ máy.
+- Thời gian (`created_at`) là **mili giây** từ epoch, theo giờ máy.
 - `month` là chuỗi `YYYY-MM`.
 - Hiển thị tiền dạng `1.000.000đ`, giờ dạng `HH:mm`. Mọi định dạng nằm trong `utils/formatters.dart`.
 - **Không lưu biến "đã chi".** Số đã chi luôn tính bằng SQL:
@@ -101,7 +93,7 @@ Còn lại = `limit_amount` − đã chi.
 ## Đặc tả tính năng
 
 ### Điều hướng
-Thanh điều hướng dưới có 2 tab: **Giao dịch** và **Ngân sách**. Nút `+` ở tab Giao dịch mở form thêm giao dịch. Icon cài đặt trên AppBar. Nếu có giao dịch ngân hàng đang chờ, hiện banner "Có N giao dịch chờ phân loại".
+Thanh điều hướng dưới có 2 tab: **Giao dịch** và **Ngân sách**. Nút `+` ở tab Giao dịch mở form thêm giao dịch.
 
 ### 1. Danh sách giao dịch theo ngày
 - Có nút chọn tháng (trước/sau), mặc định là tháng hiện tại.
@@ -116,66 +108,51 @@ Thanh điều hướng dưới có 2 tab: **Giao dịch** và **Ngân sách**. N
 - Màu: dưới 80% là bình thường, từ 80% đến 100% là cảnh báo, trên 100% là vượt (hiện "Vượt X đ").
 - Thêm hoặc sửa hạn mức cho một loại trong một tháng. Có nút "Sao chép hạn mức tháng trước".
 
-### 3. Bắt thông báo ngân hàng (chỉ Android)
-Luồng: ngân hàng gửi thông báo → `bank_notification_service` nhận → lọc theo package name của ngân hàng đã chọn → `bank_parser` đọc số tiền và chiều giao dịch → nếu là tiền ra thì lưu vào `pending_bank_events` (bỏ qua nếu `raw_hash` đã có) → gửi thông báo của app "Bạn vừa chi 150.000đ – bấm để phân loại" → người dùng bấm vào → mở form đã điền sẵn số tiền và thời gian → lưu giao dịch với `source = bank_notification` và đánh dấu event là `done`.
-
-Ràng buộc:
-- Màn Cài đặt có nút mở trang cấp quyền "Truy cập thông báo" và hiện trạng thái quyền. Xin quyền `POST_NOTIFICATIONS` trên Android 13 trở lên.
-- **App không tự mở màn hình từ nền** (Android 10+ chặn). Luôn đi qua thông báo của app. Xử lý cả trường hợp app đang tắt hẳn: đọc payload khi mở app (launch details).
-- Nếu người dùng không bấm thông báo, event vẫn nằm trong màn "Chờ phân loại" để xử lý sau, hoặc có thể bỏ qua.
-- `bank_parser` là hàm thuần: đầu vào (package name, title, body), đầu ra (amount, direction) hoặc null. Bỏ qua tiền vào, OTP, khuyến mãi.
-- Regex viết theo **mẫu thông báo thật** do người dùng cung cấp. Mỗi mẫu là một test case trong `test/bank_parser_test.dart`. Trước khi có mẫu thật, làm màn debug (chỉ ở bản debug) ghi lại thông báo từ các app ngân hàng để người dùng copy gửi cho Claude.
-- `raw_hash` = hash của package + body + thời điểm làm tròn đến phút.
-- Không lưu nội dung gốc của thông báo ngoài màn debug, và không gửi đi đâu.
-- Hiện hướng dẫn tắt tối ưu pin cho app nếu cần.
-
-**iOS:** tính năng 3 không làm được, vì iOS không cho app đọc thông báo của app khác. Không làm phần iOS trong phạm vi này.
-
 ## Ngoài phạm vi
 
-Đăng nhập, đồng bộ cloud, iOS, nhiều ví, biểu đồ báo cáo, xuất dữ liệu, liên kết ngân hàng qua API.
+Đăng nhập, đồng bộ cloud, đọc thông báo ngân hàng, đưa lên Google Play/App Store, nhiều ví, biểu đồ báo cáo, xuất dữ liệu, liên kết ngân hàng qua API.
 
 ## Lộ trình triển khai
 
 ### Giai đoạn 0 – Khởi tạo
-- [ ] Kiểm tra `flutter doctor`. Thiếu gì thì báo người dùng cài (dừng lại hỏi).
-- [ ] `flutter create` với package name `com.example.expense_app`, `minSdk` 26, xóa code mẫu.
-- [ ] Thêm dependencies, `.gitignore`, `git init`, commit đầu tiên.
-- [ ] Dựng khung điều hướng 2 tab và theme.
+- [x] Kiểm tra `flutter doctor`. Thiếu gì thì báo người dùng cài (dừng lại hỏi).
+- [x] `flutter create` với package name `com.example.expense_app`, `minSdk` 26, xóa code mẫu.
+- [x] Thêm dependencies, `.gitignore`, `git init`, commit đầu tiên.
+- [x] Dựng khung điều hướng 2 tab và theme.
 
 **Hoàn thành khi:** app trắng có 2 tab chạy trên máy thật (nhờ người dùng xác nhận).
 
 ### Giai đoạn 1 – Tính năng 1
-- [ ] Models, `app_database.dart` (tạo 4 bảng, seed categories), `formatters.dart` kèm test.
-- [ ] `transaction_repository` (thêm, sửa, xóa, lấy theo tháng) kèm test bằng `sqflite_common_ffi`.
-- [ ] Hàm dựng danh sách ngày của một tháng (gồm cả ngày trống) kèm test: tháng 28/30/31 ngày, tháng hiện tại.
-- [ ] Màn danh sách, form thêm/sửa, xóa có xác nhận, chọn tháng.
+- [x] Models, `app_database.dart` (tạo 3 bảng, seed categories), `formatters.dart` kèm test.
+- [x] `transaction_repository` (thêm, sửa, xóa, lấy theo tháng) kèm test bằng `sqflite_common_ffi`.
+- [x] Hàm dựng danh sách ngày của một tháng (gồm cả ngày trống) kèm test: tháng 28/30/31 ngày, tháng hiện tại.
+- [x] Màn danh sách, form thêm/sửa, xóa có xác nhận, chọn tháng.
 
 **Hoàn thành khi:** thêm 2 giao dịch 1.000.000đ và 3.000.000đ vào ngày 12/10/2025 thì khung ngày đó hiện đúng 2 dòng, các ngày khác chỉ hiện ngày; sửa và xóa hoạt động.
 
 ### Giai đoạn 2 – Tính năng 2
-- [ ] `budget_repository` gồm truy vấn SUM theo loại và tháng, kèm test: thêm, sửa số tiền, đổi loại, xóa, sang tháng mới.
-- [ ] Màn Ngân sách, form hạn mức, sao chép tháng trước, màu cảnh báo.
+- [x] `budget_repository` gồm truy vấn SUM theo loại và tháng, kèm test: thêm, sửa số tiền, đổi loại, xóa, sang tháng mới.
+- [x] Màn Ngân sách, form hạn mức, sao chép tháng trước, màu cảnh báo.
 
 **Hoàn thành khi:** đặt Ăn uống 1.800.000đ, chi 500.000đ thì hiện "còn 1.300.000đ"; sửa hoặc xóa giao dịch thì con số cập nhật đúng. Toàn bộ test pass.
 
-### Giai đoạn 3 – Tính năng 3
-- [x] Cấu hình AndroidManifest (service nghe thông báo, quyền thông báo), màn Cài đặt có trạng thái quyền.
-- [ ] Màn debug ghi thông báo. **Dừng lại:** hỏi người dùng tên ngân hàng và nhờ gửi 3–5 mẫu thông báo thật (cả tiền ra và tiền vào).
-- [ ] `bank_parser` cùng test cho từng mẫu.
-- [ ] `pending_bank_events`, chống trùng, thông báo của app, mở form điền sẵn (cả khi app đang tắt), màn "Chờ phân loại".
+### Giai đoạn 3 – iPhone (thay cho tính năng đọc thông báo ngân hàng, đã bỏ)
+- [x] Bỏ toàn bộ code tính năng 3 (parser, pending, màn Cài đặt, package thông báo).
+- [x] Thêm nền tảng iOS, tên "Chi tiêu", icon ví; workflow GitHub Actions build IPA chưa ký.
+- [ ] **Dừng lại:** nhờ người dùng tạo repo GitHub riêng tư, push, chạy workflow.
+- [ ] Người dùng cài IPA bằng Sideloadly, xác nhận app chạy trên iPhone.
 
-**Hoàn thành khi:** người dùng chuyển khoản thật và nhận được thông báo của app với số tiền đúng; bấm vào thì lưu được giao dịch; cùng một thông báo không tạo 2 event.
+**Hoàn thành khi:** app chạy trên iPhone thật, thêm/sửa/xóa giao dịch và ngân sách được; cài lại sau 7 ngày vẫn còn dữ liệu.
 
 ### Giai đoạn 4 – Hoàn thiện
-- [ ] Rà `flutter analyze` về 0 cảnh báo, xóa code thừa, đặt tên app và icon.
-- [ ] Viết `README.md` gồm cách chạy, cách cấp quyền, giới hạn iOS.
+- [x] Rà `flutter analyze` về 0 cảnh báo, xóa code thừa, đặt tên app và icon.
+- [x] Viết `README.md` gồm cách chạy, cách cài lên iPhone, giới hạn.
 - [ ] `flutter build apk --release` (dùng debug signing là đủ cho máy cá nhân) và báo đường dẫn file APK.
 
 ## Kiểm tra trước mỗi commit
 
 ```bash
-dart format .
+dart format lib test
 flutter analyze        # phải 0 lỗi
 flutter test           # phải pass hết
 ```
@@ -184,15 +161,13 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 
 ## Tiến độ
 
-**Giai đoạn hiện tại:** 1–3 đang ghép (cập nhật 2026-12-04)
+**Giai đoạn hiện tại:** 3 – iPhone, chờ người dùng push lên GitHub (cập nhật 2026-12-04)
 (Claude cập nhật mục này và tích ô trong Lộ trình sau mỗi giai đoạn.)
 
-- Môi trường: Flutter 3.50.1, JDK 17, Android SDK cài ở `E:\dev`. Mỗi lệnh shell chạy `source /e/dev/env.sh` trước. Format bằng `dart format lib test` (không dùng `dart format .` vì thư mục build có đường dẫn quá dài).
-- Đã xong: GĐ0 (chưa thử trên máy thật); phần nền (DB, models, formatters, transaction_repository); Tính năng 1 và 2 đã merge vào `main`.
-- Đã nối 2 màn vào `lib/app.dart` và `lib/main.dart` (test widget fail do Scaffold còn đang chạy animation ẩn FAB; sửa bằng cách pump thêm thời gian).
-- Tính năng 3: đã merge phần nền (bank_parser luật chung, raw_hash, pending_repository, settings_store); đã có AndroidManifest, màn Cài đặt (trạng thái quyền, chọn ngân hàng, hướng dẫn pin) và màn debug ghi thông báo.
-- Đã đổi import sang `material_ui`.
-- Việc còn lại: luồng thông báo → pending → thông báo app → form điền sẵn, màn Chờ phân loại; xin người dùng mẫu thông báo thật của **Vietcombank** rồi viết regex; thử trên máy thật; Giai đoạn 4.
+- Môi trường: Flutter 3.50.1, JDK 17, Android SDK cài ở `E:\dev`. Mỗi lệnh shell chạy `source /e/dev/env.sh` trước. Format bằng `dart format lib test` (không dùng `dart format .` vì thư mục build có đường dẫn quá dài). Máy không có `gh` CLI.
+- Đã xong: GĐ0 (chưa thử trên máy thật), tính năng 1 và 2, nối vào khung app, đổi sang `material_ui`, tên app + icon (Android adaptive, iOS PNG), README, nền tảng iOS + workflow build IPA.
+- Tính năng đọc thông báo ngân hàng đã bị bỏ theo yêu cầu người dùng; code cũ còn trong lịch sử Git (trước commit `1bf7533`).
+- Việc còn lại: người dùng tạo repo GitHub riêng tư + push + chạy workflow + cài IPA; thử trên máy thật (Android và iPhone); `flutter build apk --release`.
 
 ## Nhật ký quyết định
 
@@ -203,3 +178,5 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 - 2026-12-03: Thêm `path` (để ghép đường dẫn DB). Người dùng đồng ý thêm `material_ui` thay cho `flutter/material.dart` (đã deprecated).
 - 2026-12-03: `DataChanges` (ChangeNotifier) báo dữ liệu thay đổi giữa các provider.
 - 2026-12-04: Quyền thông báo tách sau interface `NotificationPermissions` để test màn Cài đặt bằng bản giả. Nhật ký debug chỉ giữ trong bộ nhớ (tối đa 50), chỉ bật khi `kDebugMode`, ghi mọi app để xác minh package name ngân hàng.
+- 2026-12-04: Người dùng bỏ tính năng đọc thông báo ngân hàng. Xóa luôn bảng `pending_bank_events` và cột `source` (app chưa từng cài lên máy thật nên không cần migration); trả `compileSdk` về mặc định, gỡ desugaring.
+- 2026-12-04: Người dùng muốn dùng trên iPhone, không lên App Store, chọn Apple ID miễn phí. Build IPA chưa ký trên GitHub Actions macOS (chỉ chạy tay để tiết kiệm phút), cài bằng Sideloadly; app hết hạn sau 7 ngày, cài đè giữ dữ liệu. Icon iOS vẽ bằng PIL từ cùng thiết kế với icon Android.
