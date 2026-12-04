@@ -160,7 +160,7 @@ Ràng buộc:
 **Hoàn thành khi:** đặt Ăn uống 1.800.000đ, chi 500.000đ thì hiện "còn 1.300.000đ"; sửa hoặc xóa giao dịch thì con số cập nhật đúng. Toàn bộ test pass.
 
 ### Giai đoạn 3 – Tính năng 3
-- [ ] Cấu hình AndroidManifest (service nghe thông báo, quyền thông báo), màn Cài đặt có trạng thái quyền.
+- [x] Cấu hình AndroidManifest (service nghe thông báo, quyền thông báo), màn Cài đặt có trạng thái quyền.
 - [ ] Màn debug ghi thông báo. **Dừng lại:** hỏi người dùng tên ngân hàng và nhờ gửi 3–5 mẫu thông báo thật (cả tiền ra và tiền vào).
 - [ ] `bank_parser` cùng test cho từng mẫu.
 - [ ] `pending_bank_events`, chống trùng, thông báo của app, mở form điền sẵn (cả khi app đang tắt), màn "Chờ phân loại".
@@ -190,8 +190,9 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 - Môi trường: Flutter 3.50.1, JDK 17, Android SDK cài ở `E:\dev`. Mỗi lệnh shell chạy `source /e/dev/env.sh` trước. Format bằng `dart format lib test` (không dùng `dart format .` vì thư mục build có đường dẫn quá dài).
 - Đã xong: GĐ0 (chưa thử trên máy thật); phần nền (DB, models, formatters, transaction_repository); Tính năng 1 và 2 đã merge vào `main`.
 - Đã nối 2 màn vào `lib/app.dart` và `lib/main.dart` (test widget fail do Scaffold còn đang chạy animation ẩn FAB; sửa bằng cách pump thêm thời gian).
-- Tính năng 3: làm trên nhánh `worktree-agent-ae20f68909ed15180`, cần review rồi merge.
-- Việc còn lại: đổi import sang `material_ui` (người dùng đã đồng ý); xin người dùng mẫu thông báo thật của **Vietcombank** rồi viết regex; thử trên máy thật; Giai đoạn 4.
+- Tính năng 3: đã merge phần nền (bank_parser luật chung, raw_hash, pending_repository, settings_store); đã có AndroidManifest, màn Cài đặt (trạng thái quyền, chọn ngân hàng, hướng dẫn pin) và màn debug ghi thông báo.
+- Đã đổi import sang `material_ui`.
+- Việc còn lại: luồng thông báo → pending → thông báo app → form điền sẵn, màn Chờ phân loại; xin người dùng mẫu thông báo thật của **Vietcombank** rồi viết regex; thử trên máy thật; Giai đoạn 4.
 
 ## Nhật ký quyết định
 
@@ -201,3 +202,4 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 - 2026-12-03: Icon loại dịch vụ tra từ bảng `kCategoryIcons` (const) để bản release tree-shake được font icon.
 - 2026-12-03: Thêm `path` (để ghép đường dẫn DB). Người dùng đồng ý thêm `material_ui` thay cho `flutter/material.dart` (đã deprecated).
 - 2026-12-03: `DataChanges` (ChangeNotifier) báo dữ liệu thay đổi giữa các provider.
+- 2026-12-04: Quyền thông báo tách sau interface `NotificationPermissions` để test màn Cài đặt bằng bản giả. Nhật ký debug chỉ giữ trong bộ nhớ (tối đa 50), chỉ bật khi `kDebugMode`, ghi mọi app để xác minh package name ngân hàng.
