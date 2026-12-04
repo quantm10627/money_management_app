@@ -1,15 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'data/budget_repository.dart';
+import 'data/transaction_repository.dart';
+import 'providers/budgets_provider.dart';
+import 'providers/data_changes.dart';
+import 'providers/transactions_provider.dart';
+import 'screens/budgets_screen.dart';
+import 'screens/transactions_screen.dart';
 
 class ExpenseApp extends StatelessWidget {
-  const ExpenseApp({super.key});
+  final Database db;
+
+  const ExpenseApp({super.key, required this.db});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Chi tiêu',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const HomeShell(),
+    final txRepo = TransactionRepository(db);
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => DataChanges()),
+        ChangeNotifierProvider(
+          create: (ctx) =>
+              TransactionsProvider(txRepo, ctx.read<DataChanges>())..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => BudgetsProvider(
+            BudgetRepository(db),
+            txRepo,
+            ctx.read<DataChanges>(),
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'Chi tiêu',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: const HomeShell(),
+      ),
     );
   }
 }
@@ -46,11 +75,15 @@ class _HomeShellState extends State<HomeShell> {
       ),
       body: IndexedStack(
         index: _index,
-        children: const [
-          Center(child: Text('Giao dịch')),
-          Center(child: Text('Ngân sách')),
-        ],
+        children: const [TransactionsScreen(), BudgetsScreen()],
       ),
+      floatingActionButton: _index == 0
+          ? FloatingActionButton(
+              tooltip: 'Thêm giao dịch',
+              onPressed: () => TransactionsScreen.openAddForm(context),
+              child: const Icon(Icons.add),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

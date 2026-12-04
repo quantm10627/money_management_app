@@ -184,10 +184,20 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 
 ## Tiến độ
 
-**Giai đoạn hiện tại:** 0 – chưa bắt đầu
+**Giai đoạn hiện tại:** 1–3 đang ghép (cập nhật 2026-12-04)
 (Claude cập nhật mục này và tích ô trong Lộ trình sau mỗi giai đoạn.)
+
+- Môi trường: Flutter 3.50.1, JDK 17, Android SDK cài ở `E:\dev`. Mỗi lệnh shell chạy `source /e/dev/env.sh` trước. Format bằng `dart format lib test` (không dùng `dart format .` vì thư mục build có đường dẫn quá dài).
+- Đã xong: GĐ0 (chưa thử trên máy thật); phần nền (DB, models, formatters, transaction_repository); Tính năng 1 và 2 đã merge vào `main`.
+- Đã nối 2 màn vào `lib/app.dart` và `lib/main.dart` (test widget fail do Scaffold còn đang chạy animation ẩn FAB; sửa bằng cách pump thêm thời gian).
+- Tính năng 3: làm trên nhánh `worktree-agent-ae20f68909ed15180`, cần review rồi merge.
+- Việc còn lại: đổi import sang `material_ui` (người dùng đã đồng ý); xin người dùng mẫu thông báo thật của **Vietcombank** rồi viết regex; thử trên máy thật; Giai đoạn 4.
 
 ## Nhật ký quyết định
 
 - 2026-12-03: Thêm bảng `pending_bank_events` để giao dịch ngân hàng không bị mất nếu người dùng bỏ qua thông báo, và để chống trùng.
 - 2026-12-03: Chỉ hỗ trợ Android; tính năng 3 không khả thi trên iOS.
+- 2026-12-03: `compileSdk` 37 (flutter_local_notifications yêu cầu), bật core library desugaring.
+- 2026-12-03: Icon loại dịch vụ tra từ bảng `kCategoryIcons` (const) để bản release tree-shake được font icon.
+- 2026-12-03: Thêm `path` (để ghép đường dẫn DB). Người dùng đồng ý thêm `material_ui` thay cho `flutter/material.dart` (đã deprecated).
+- 2026-12-03: `DataChanges` (ChangeNotifier) báo dữ liệu thay đổi giữa các provider.

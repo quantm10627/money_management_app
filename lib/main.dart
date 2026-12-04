@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'data/app_database.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ExpenseApp());
+  final db = await AppDatabase.instance();
+  runApp(ExpenseApp(db: db));
 }
