@@ -4,7 +4,7 @@
 
 Claude **tự thực hiện toàn bộ quy trình** xây dựng app, từ tạo project đến file APK release và IPA cho iPhone: viết code, viết test, chạy kiểm tra, sửa lỗi, commit. Người dùng chỉ làm những việc mà AI không làm thay được (xem mục "Khi nào dừng lại hỏi").
 
-- App ghi chi tiêu cá nhân cho Android và iPhone, chỉ dùng cá nhân (không lên Google Play/App Store), đơn giản hơn Money Lover, có 2 tính năng. Tính năng đọc thông báo ngân hàng đã bị bỏ (2026-12-04).
+- App ghi chi tiêu cá nhân cho Android và iPhone, chỉ dùng cá nhân (không lên Google Play/App Store), đơn giản hơn Money Lover, có 2 tính năng. Tính năng đọc thông báo ngân hàng đã bị bỏ (2026-12-04). Bản ver 2 (2026-12-05) thêm ngân sách tự tạo, bàn phím số và tối ưu độ mượt.
 - Kế hoạch gốc (lộ trình, sơ đồ): https://claude.ai/artifact/9y24CUGd2q4c4VbgsvzVHM
 - Luôn trả lời và viết commit message bằng **tiếng Việt**. Code, tên biến, tên file dùng tiếng Anh.
 
@@ -62,8 +62,11 @@ lib/
     transaction_form_screen.dart
     budgets_screen.dart        # tính năng 2
     budget_form_screen.dart
-  widgets/                  # DaySection, TransactionTile, BudgetProgress
+    category_form_screen.dart  # tạo ngân sách riêng (ver 2)
+  widgets/                  # DaySection, TransactionTile, BudgetProgress,
+                            # MoneyKeypad, AmountField
   utils/formatters.dart     # tiền, giờ, tháng
+  utils/amount_expression.dart  # logic bàn phím số (+ − × ÷)
 test/
 ```
 
@@ -71,7 +74,7 @@ test/
 
 | Bảng | Cột | Ghi chú |
 | --- | --- | --- |
-| `categories` | `id`, `name`, `icon` | Seed: Ăn uống, Di chuyển, Mua sắm, Hóa đơn, Giải trí, Khác. `icon` là `codePoint` của Material Icon |
+| `categories` | `id`, `name`, `icon` | Seed (id 1–6): Ăn uống, Di chuyển, Mua sắm, Hóa đơn, Giải trí, Khác. id > 6 là loại người dùng tự tạo. `icon` là `codePoint` của một icon trong `kCategoryIcons` |
 | `transactions` | `id`, `amount`, `category_id`, `note`, `created_at` | |
 | `budgets` | `id`, `category_id`, `month`, `limit_amount` | `UNIQUE(category_id, month)` |
 
@@ -101,12 +104,14 @@ Thanh điều hướng dưới có 2 tab: **Giao dịch** và **Ngân sách**. N
 - Ngày có giao dịch: mỗi giao dịch một dòng `icon – tên dịch vụ – số tiền – HH:mm`, sắp theo giờ.
 - Ngày không có giao dịch: chỉ hiện tiêu đề ngày (ví dụ `Thứ Hai, 12/10/2025`).
 - Bấm vào dòng để sửa, vuốt sang để xóa (có xác nhận).
-- Form gồm: số tiền (bắt buộc, > 0, bàn phím số, tự thêm dấu chấm ngăn cách), loại dịch vụ (bắt buộc), ngày giờ (mặc định là bây giờ), ghi chú (tùy chọn).
+- Form gồm: số tiền (bắt buộc, > 0, nhập bằng bàn phím số riêng của app, tự thêm dấu chấm ngăn cách), loại dịch vụ (bắt buộc), ngày giờ (mặc định là bây giờ), ghi chú (tùy chọn).
+- Bàn phím số (kiểu Money Lover): `0–9`, `000`, `C`, `⌫`, `+ − × ÷`, nút ✓ thành `=` khi có phép tính. Thêm mới thì mở sẵn; Back hoặc bấm ô khác thì đóng.
 
 ### 2. Ngân sách theo loại dịch vụ
 - Tab Ngân sách liệt kê các loại đã đặt hạn mức trong tháng đang chọn: tên, đã chi / hạn mức, còn lại, thanh tiến độ.
 - Màu: dưới 80% là bình thường, từ 80% đến 100% là cảnh báo, trên 100% là vượt (hiện "Vượt X đ").
 - Thêm hoặc sửa hạn mức cho một loại trong một tháng. Có nút "Sao chép hạn mức tháng trước".
+- Form hạn mức chọn loại bằng chip. Nhóm "Khác" gồm loại Khác, các loại tự tạo và chip "Tự tạo": mở màn có 2 dòng (dòng 1 chọn icon, dòng 2 nhập tên, không trùng tên), bấm Xong thì quay ra form nhập số tiền. Loại tự tạo dùng được cho cả giao dịch.
 
 ## Ngoài phạm vi
 
@@ -147,7 +152,15 @@ Thanh điều hướng dưới có 2 tab: **Giao dịch** và **Ngân sách**. N
 ### Giai đoạn 4 – Hoàn thiện
 - [x] Rà `flutter analyze` về 0 cảnh báo, xóa code thừa, đặt tên app và icon.
 - [x] Viết `README.md` gồm cách chạy, cách cài lên iPhone, giới hạn.
-- [ ] `flutter build apk --release` (dùng debug signing là đủ cho máy cá nhân) và báo đường dẫn file APK.
+- [x] `flutter build apk --release` (dùng debug signing là đủ cho máy cá nhân) và báo đường dẫn file APK.
+
+### Giai đoạn 5 – Ver 2 (yêu cầu ngày 2026-12-05)
+- [x] Ngân sách tự tạo: trong nhóm "Khác" của form hạn mức, người dùng tự tạo loại riêng (dòng 1 chọn icon, dòng 2 nhập tên), xong ra ngoài nhập số tiền.
+- [x] Bàn phím số nhập tiền, tham khảo bàn phím của Money Lover.
+- [x] Tối ưu độ mượt: bỏ bàn phím hệ thống ở ô tiền, mỗi lần tải lại chỉ dựng giao diện một lần.
+- [ ] Người dùng thử bản release trên máy thật, xác nhận đã hết lag.
+
+**Hoàn thành khi:** tạo được loại "Cà phê" với icon riêng, đặt hạn mức và thêm giao dịch cho loại đó; nhập `100.000 + 50.000` trên bàn phím ra `150.000`; người dùng xác nhận app mượt trên máy thật.
 
 ## Kiểm tra trước mỗi commit
 
@@ -161,13 +174,13 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 
 ## Tiến độ
 
-**Giai đoạn hiện tại:** 3 – iPhone, chờ người dùng push lên GitHub (cập nhật 2026-12-04)
+**Giai đoạn hiện tại:** 5 – Ver 2 đã code xong, chờ người dùng thử trên máy thật (cập nhật 2026-12-05)
 (Claude cập nhật mục này và tích ô trong Lộ trình sau mỗi giai đoạn.)
 
 - Môi trường: Flutter 3.50.1, JDK 17, Android SDK cài ở `E:\dev`. Mỗi lệnh shell chạy `source /e/dev/env.sh` trước. Format bằng `dart format lib test` (không dùng `dart format .` vì thư mục build có đường dẫn quá dài). Máy không có `gh` CLI.
-- Đã xong: GĐ0 (chưa thử trên máy thật), tính năng 1 và 2, nối vào khung app, đổi sang `material_ui`, tên app + icon (Android adaptive, iOS PNG), README, nền tảng iOS + workflow build IPA.
+- Đã xong: GĐ0 (chưa thử trên máy thật), tính năng 1 và 2, nối vào khung app, đổi sang `material_ui`, tên app + icon (Android adaptive, iOS PNG), README, nền tảng iOS + workflow build IPA, APK release, ver 2 (ngân sách tự tạo, bàn phím số, tối ưu). Code đã push lên repo GitHub riêng tư (`origin`); workflow tự build IPA khi push lên `main`.
 - Tính năng đọc thông báo ngân hàng đã bị bỏ theo yêu cầu người dùng; code cũ còn trong lịch sử Git (trước commit `1bf7533`).
-- Việc còn lại: người dùng tạo repo GitHub riêng tư + push + chạy workflow + cài IPA; thử trên máy thật (Android và iPhone); `flutter build apk --release`.
+- Việc còn lại: người dùng push các commit ver 2, tải IPA từ Actions rồi cài bằng Sideloadly; thử bản release trên máy thật (Android và iPhone), xác nhận hết lag.
 
 ## Nhật ký quyết định
 
@@ -180,3 +193,6 @@ Commit message tiếng Việt, ngắn gọn, ví dụ `Thêm truy vấn tổng c
 - 2026-12-04: Quyền thông báo tách sau interface `NotificationPermissions` để test màn Cài đặt bằng bản giả. Nhật ký debug chỉ giữ trong bộ nhớ (tối đa 50), chỉ bật khi `kDebugMode`, ghi mọi app để xác minh package name ngân hàng.
 - 2026-12-04: Người dùng bỏ tính năng đọc thông báo ngân hàng. Xóa luôn bảng `pending_bank_events` và cột `source` (app chưa từng cài lên máy thật nên không cần migration); trả `compileSdk` về mặc định, gỡ desugaring.
 - 2026-12-04: Người dùng muốn dùng trên iPhone, không lên App Store, chọn Apple ID miễn phí. Build IPA chưa ký trên GitHub Actions macOS (chỉ chạy tay để tiết kiệm phút), cài bằng Sideloadly; app hết hạn sau 7 ngày, cài đè giữ dữ liệu. Icon iOS vẽ bằng PIL từ cùng thiết kế với icon Android.
+- 2026-12-05: Ver 2. Loại tự tạo lưu luôn vào bảng `categories` (id > 6), không đổi schema nên không cần migration. Icon chỉ chọn trong `kCategoryIcons` (const, 36 icon) để vẫn tree-shake được. Trùng tên so bằng Dart (`toLowerCase` hỗ trợ tiếng Việt, `lower()` của SQLite thì không).
+- 2026-12-05: Bàn phím số là widget trong form (không phải bottom sheet): không có overlay và không làm form co giãn như bàn phím hệ thống. Biểu thức tính bằng `BigInt`, `×` `÷` tính trước, chia làm tròn đến đồng; lưu khi còn phép tính treo thì lấy kết quả. Form đổi từ `ListView` sang `SingleChildScrollView` vì `ListView` gỡ các ô ngoài màn hình nên `Form.validate()` bỏ sót.
+- 2026-12-05: Lag chủ yếu do chạy bản debug (JIT) và bàn phím hệ thống. Khuyên dùng APK release; provider chỉ báo "đang tải" ở lần tải đầu.

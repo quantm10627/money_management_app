@@ -13,6 +13,12 @@ chỉ nằm trên máy: không đăng nhập, không server, không đồng bộ
 2. **Ngân sách theo loại dịch vụ.** Đặt hạn mức cho từng loại trong từng tháng,
    xem đã chi / hạn mức, số còn lại và thanh tiến độ. Màu cảnh báo khi đạt 80%,
    báo "Vượt X đ" khi quá 100%. Có nút "Sao chép hạn mức tháng trước".
+3. **Ngân sách tự tạo** (ver 2). Trong form hạn mức, nhóm "Khác" có chip
+   **Tự tạo**: chọn icon, đặt tên (ví dụ "Cà phê"), bấm Xong rồi nhập số tiền.
+   Loại mới dùng được cho cả giao dịch.
+4. **Bàn phím số** (ver 2, giống Money Lover). Có phím `000`, và tính được
+   `+ − × ÷` ngay khi nhập: gõ `100.000 + 50.000`, bấm `=` ra `150.000`. Bấm ✓
+   để đóng bàn phím. Nếu lưu khi còn phép tính chưa bấm `=` thì app lấy kết quả.
 
 Loại dịch vụ có sẵn: Ăn uống, Di chuyển, Mua sắm, Hóa đơn, Giải trí, Khác.
 
@@ -40,6 +46,9 @@ flutter build apk --release   # ký bằng debug key, đủ dùng cho máy cá n
 File APK nằm ở `build/app/outputs/flutter-apk/` (`app-debug.apk` hoặc
 `app-release.apk`). Copy sang điện thoại và cài (cho phép cài từ nguồn không
 xác định nếu máy hỏi).
+
+**Dùng hằng ngày thì cài `app-release.apk`.** Bản debug chạy chậm và giật hơn
+nhiều (chỉ để phát triển), lại nặng gần gấp 4 lần.
 
 ## Cài lên iPhone (không qua App Store)
 
