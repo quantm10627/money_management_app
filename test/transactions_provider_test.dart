@@ -107,4 +107,18 @@ void main() {
     expect(provider.categories, hasLength(7));
     expect(provider.categoriesById[c.id]!.name, 'Cà phê');
   });
+
+  test('đã tải rồi thì mỗi lần tải lại chỉ báo listener một lần', () async {
+    var count = 0;
+    provider.addListener(() => count++);
+    await provider.load();
+    expect(count, 2); // lần đầu: đang tải + xong
+
+    count = 0;
+    await provider.add(tx(50000, DateTime(2025, 10, 5, 8)));
+    expect(count, 1);
+    count = 0;
+    await provider.previousMonth();
+    expect(count, 1);
+  });
 }

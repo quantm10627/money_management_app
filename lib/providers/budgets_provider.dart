@@ -18,6 +18,7 @@ class BudgetsProvider extends ChangeNotifier {
   List<BudgetStatus> _statuses = const [];
   List<Category> _categories = const [];
   bool _loading = false;
+  bool _loaded = false;
   bool _disposed = false;
   int _loadToken = 0;
   late int _seenTransactions;
@@ -62,7 +63,8 @@ class BudgetsProvider extends ChangeNotifier {
   Future<void> load() async {
     final token = ++_loadToken;
     _loading = true;
-    _notify();
+    // Chỉ báo "đang tải" lần đầu; sau đó giữ dữ liệu cũ đến khi có mới.
+    if (!_loaded) _notify();
     final categories = _categories.isEmpty
         ? await txRepo.getCategories()
         : _categories;
@@ -71,6 +73,7 @@ class BudgetsProvider extends ChangeNotifier {
     _categories = categories;
     _statuses = statuses;
     _loading = false;
+    _loaded = true;
     _notify();
   }
 

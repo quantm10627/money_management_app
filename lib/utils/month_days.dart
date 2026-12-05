@@ -6,9 +6,11 @@ class DayGroup {
   final DateTime day;
   final List<TransactionItem> transactions;
 
-  const DayGroup(this.day, this.transactions);
+  /// Tổng tiền của ngày, tính một lần khi dựng nhóm.
+  final int total;
 
-  int get total => transactions.fold(0, (sum, t) => sum + t.amount);
+  DayGroup(this.day, this.transactions)
+    : total = transactions.fold(0, (sum, t) => sum + t.amount);
 
   bool get isEmpty => transactions.isEmpty;
 }

@@ -58,7 +58,9 @@ class TransactionsProvider extends ChangeNotifier {
     final token = ++_loadToken;
     final month = _month;
     _loading = true;
-    _notify();
+    // Đã có dữ liệu thì giữ nguyên trên màn hình, chỉ dựng lại một lần khi
+    // tải xong (tránh dựng cả danh sách hai lần mỗi lần tải).
+    if (!_loaded) _notify();
     if (_categories.isEmpty) {
       final cats = await _repo.getCategories();
       if (_disposed) return;

@@ -256,4 +256,20 @@ void main() {
     final cats = await tester.runAsync(txs.getCategories);
     expect(cats, hasLength(6));
   });
+
+  test('BudgetsProvider: đã tải rồi thì mỗi lần tải lại báo một lần', () async {
+    var count = 0;
+    provider.addListener(() => count++);
+    await provider.load();
+    expect(count, 2);
+
+    count = 0;
+    await provider.save(
+      const Budget(categoryId: food, month: '2025-10', limitAmount: 100000),
+    );
+    expect(count, 1);
+    count = 0;
+    await provider.nextMonth();
+    expect(count, 1);
+  });
 }
