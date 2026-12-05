@@ -3,7 +3,10 @@ import 'package:expense_app/models/category.dart';
 import 'package:expense_app/models/transaction_item.dart';
 import 'package:expense_app/screens/transaction_form_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:expense_app/widgets/money_keypad.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/keypad.dart';
 
 void main() {
   final categories = [
@@ -67,17 +70,17 @@ void main() {
 
   testWidgets('số tiền 0 thì báo lỗi', (tester) async {
     await openForm(tester);
-    await tester.enterText(find.byKey(const Key('amountField')), '0');
-    await tester.tap(find.byKey(const Key('category-1')));
+    await typeOnKeypad(tester, '0');
+    await tapVisible(tester, find.byKey(const Key('category-1')));
     await save(tester);
-    // Formatter xóa số 0 ở đầu nên ô trống → báo lỗi.
+    // Bàn phím bỏ số 0 ở đầu nên ô trống → báo lỗi.
     expect(find.text('Nhập số tiền'), findsOneWidget);
     expect(find.byType(TransactionFormScreen), findsOneWidget);
   });
 
   testWidgets('có số tiền nhưng thiếu loại thì báo lỗi loại', (tester) async {
     await openForm(tester);
-    await tester.enterText(find.byKey(const Key('amountField')), '50000');
+    await typeOnKeypad(tester, '50000');
     await save(tester);
     expect(find.text('Nhập số tiền'), findsNothing);
     expect(find.text('Chọn loại dịch vụ'), findsOneWidget);
@@ -88,10 +91,11 @@ void main() {
     expect(find.text('12/10/2025'), findsOneWidget);
     expect(find.text('09:30'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('amountField')), '1000000');
-    await tester.pump();
+    // Thêm mới: bàn phím số mở sẵn.
+    expect(find.byType(MoneyKeypad), findsOneWidget);
+    await typeOnKeypad(tester, '1000000');
     expect(find.text('1.000.000'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('category-2')));
+    await tapVisible(tester, find.byKey(const Key('category-2')));
     await tester.enterText(find.byKey(const Key('noteField')), '  Grab  ');
     await save(tester);
 
@@ -114,11 +118,13 @@ void main() {
     );
     final result = await openForm(tester, existing: existing);
     expect(find.text('Sửa giao dịch'), findsOneWidget);
+    // Sửa: bàn phím đóng, bấm vào ô số tiền mới mở.
+    expect(find.byType(MoneyKeypad), findsNothing);
     expect(find.text('150.000'), findsOneWidget);
     expect(find.text('01/09/2025'), findsOneWidget);
     expect(find.text('20:05'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('amountField')), '200000');
+    await typeOnKeypad(tester, 'C200000');
     await tester.enterText(find.byKey(const Key('noteField')), '');
     await save(tester);
 
@@ -128,5 +134,63 @@ void main() {
     expect(tx.categoryId, 3);
     expect(tx.note, isNull);
     expect(tx.createdAt, DateTime(2025, 9, 1, 20, 5));
+  });
+
+  testWidgets('tính toán trên bàn phím: = rồi ✓ đóng bàn phím', (tester) async {
+    final result = await openForm(tester);
+    await typeOnKeypad(tester, '100000+50000*2');
+    expect(find.text('100.000 + 50.000 × 2'), findsOneWidget);
+    expect(find.text('= 200.000đ'), findsOneWidget);
+    expect(find.text('='), findsOneWidget); // nút ✓ đổi thành =
+
+    await typeOnKeypad(tester, '=');
+    expect(find.text('200.000'), findsOneWidget);
+    expect(find.byType(MoneyKeypad), findsOneWidget);
+
+    await typeOnKeypad(tester, '='); // lần này là ✓
+    expect(find.byType(MoneyKeypad), findsNothing);
+
+    await tapVisible(tester, find.byKey(const Key('category-1')));
+    await save(tester);
+    expect(result()!.amount, 200000);
+  });
+
+  testWidgets('lưu khi còn phép tính treo thì lấy kết quả', (tester) async {
+    final result = await openForm(tester);
+    await typeOnKeypad(tester, '30000-5000');
+    await tapVisible(tester, find.byKey(const Key('category-1')));
+    await save(tester);
+    expect(result()!.amount, 25000);
+  });
+
+  testWidgets('kết quả âm thì báo lỗi', (tester) async {
+    await openForm(tester);
+    await typeOnKeypad(tester, '1000-5000');
+    await tapVisible(tester, find.byKey(const Key('category-1')));
+    await save(tester);
+    expect(find.text('Số tiền phải lớn hơn 0'), findsOneWidget);
+    // Sửa lại thì lỗi biến mất ngay.
+    await typeOnKeypad(tester, 'C7');
+    expect(find.text('Số tiền phải lớn hơn 0'), findsNothing);
+  });
+
+  testWidgets('Back đóng bàn phím trước, bấm ghi chú cũng đóng', (
+    tester,
+  ) async {
+    await openForm(tester);
+    expect(find.byType(MoneyKeypad), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionFormScreen), findsOneWidget);
+    expect(find.byType(MoneyKeypad), findsNothing);
+
+    await typeOnKeypad(tester, '5');
+    expect(find.byType(MoneyKeypad), findsOneWidget);
+    await tapVisible(tester, find.byKey(const Key('noteField')));
+    expect(find.byType(MoneyKeypad), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionFormScreen), findsNothing);
   });
 }

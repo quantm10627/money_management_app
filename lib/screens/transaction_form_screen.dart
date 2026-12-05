@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/category.dart';
 import '../models/transaction_item.dart';
+import '../utils/amount_expression.dart';
 import '../utils/formatters.dart';
-import '../utils/money_input_formatter.dart';
+import '../widgets/amount_field.dart';
+import '../widgets/money_keypad.dart';
 
 /// Form thêm/sửa giao dịch. Màn này **không ghi DB**: bấm Lưu sẽ `pop` kèm
 /// [TransactionItem] kết quả, nơi gọi tự lưu.
@@ -31,8 +33,12 @@ class TransactionFormScreen extends StatefulWidget {
 
 class _TransactionFormScreenState extends State<TransactionFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _amount;
+  late final AmountExpression _amount;
   late final TextEditingController _note;
+  final _noteFocus = FocusNode();
+
+  /// Bàn phím số đang mở. Thêm mới thì mở sẵn để gõ tiền ngay.
+  late bool _keypadOpen;
   int? _categoryId;
   late DateTime _dateTime;
 
@@ -43,10 +49,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     super.initState();
     final base = widget.existing;
     final amount = base?.amount;
-    _amount = TextEditingController(
-      text: amount != null && amount > 0 ? formatThousands(amount) : '',
-    );
+    _amount = AmountExpression(amount);
+    _keypadOpen = !widget.isEdit;
     _note = TextEditingController(text: base?.note ?? '');
+    _noteFocus.addListener(() {
+      if (_noteFocus.hasFocus) _setKeypad(false);
+    });
     final catId = base?.categoryId;
     _categoryId = widget.categories.any((c) => c.id == catId) ? catId : null;
     _dateTime = base?.createdAt ?? _now();
@@ -56,10 +64,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void dispose() {
     _amount.dispose();
     _note.dispose();
+    _noteFocus.dispose();
     super.dispose();
   }
 
+  void _setKeypad(bool open) {
+    if (open == _keypadOpen) return;
+    if (open) FocusScope.of(context).unfocus();
+    setState(() => _keypadOpen = open);
+  }
+
   Future<void> _pickDate() async {
+    _setKeypad(false);
     final now = _now();
     final last = _dateTime.isAfter(now) ? _dateTime : now;
     final picked = await showDatePicker(
@@ -81,6 +97,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _pickTime() async {
+    _setKeypad(false);
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_dateTime),
@@ -102,7 +119,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final note = _note.text.trim();
     final result = TransactionItem(
       id: widget.existing?.id,
-      amount: parseMoney(_amount.text)!,
+      amount: _amount.value!,
       categoryId: _categoryId!,
       note: note.isEmpty ? null : note,
       createdAt: _dateTime,
@@ -113,33 +130,42 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isEdit ? 'Sửa giao dịch' : 'Thêm giao dịch'),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+    return PopScope(
+      // Bàn phím đang mở thì nút Back chỉ đóng bàn phím.
+      canPop: !_keypadOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _setKeypad(false);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.isEdit ? 'Sửa giao dịch' : 'Thêm giao dịch'),
+        ),
+        body: Column(
           children: [
-            TextFormField(
+            Expanded(child: _buildForm(text)),
+            if (_keypadOpen)
+              MoneyKeypad(expression: _amount, onDone: () => _setKeypad(false)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForm(TextTheme text) {
+    return Form(
+      key: _formKey,
+      // Không dùng ListView (dựng lười): ô nằm ngoài màn hình sẽ bị gỡ khỏi
+      // cây và Form.validate() bỏ qua nó. Form ngắn nên dựng hết một lần.
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AmountField(
               key: const Key('amountField'),
-              controller: _amount,
-              autofocus: !widget.isEdit,
-              keyboardType: TextInputType.number,
-              inputFormatters: [MoneyInputFormatter()],
-              style: text.headlineSmall,
-              decoration: const InputDecoration(
-                labelText: 'Số tiền',
-                suffixText: 'đ',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) {
-                final amount = parseMoney(value ?? '');
-                if (amount == null) return 'Nhập số tiền';
-                if (amount <= 0) return 'Số tiền phải lớn hơn 0';
-                return null;
-              },
+              expression: _amount,
+              active: _keypadOpen,
+              onTap: () => _setKeypad(true),
             ),
             const SizedBox(height: 20),
             Text('Loại dịch vụ', style: text.titleSmall),
@@ -207,6 +233,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             TextFormField(
               key: const Key('noteField'),
               controller: _note,
+              focusNode: _noteFocus,
               textCapitalization: TextCapitalization.sentences,
               maxLines: 2,
               minLines: 1,

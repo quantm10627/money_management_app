@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'helpers/keypad.dart';
 import 'helpers/test_db.dart';
 
 void main() {
@@ -140,8 +141,8 @@ void main() {
     expect(find.byType(TransactionFormScreen), findsOneWidget);
     expect(find.text('Sửa giao dịch'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('amountField')), '2000000');
-    await tester.tap(find.byKey(const Key('saveButton')));
+    await typeOnKeypad(tester, 'C2000000');
+    await tapVisible(tester, find.byKey(const Key('saveButton')));
     await tester.pumpAndSettle();
     await settle(tester);
 
@@ -194,9 +195,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Thêm giao dịch'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('amountField')), '45000');
-    await tester.tap(find.byKey(const Key('category-2')));
-    await tester.tap(find.byKey(const Key('saveButton')));
+    await typeOnKeypad(tester, '45000');
+    await tapVisible(tester, find.byKey(const Key('category-2')));
+    await tapVisible(tester, find.byKey(const Key('saveButton')));
     await tester.pumpAndSettle();
     await settle(tester);
 
