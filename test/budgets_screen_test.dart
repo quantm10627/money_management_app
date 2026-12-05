@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'helpers/platforms.dart';
 import 'helpers/keypad.dart';
 import 'helpers/test_db.dart';
 
@@ -98,7 +99,7 @@ void main() {
     });
     await settle(tester);
     expect(find.text('Còn lại 1.800.000đ'), findsOneWidget);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('vượt hạn mức hiện "Vượt ..."', (tester) async {
     await tester.runAsync(() async {
@@ -121,7 +122,7 @@ void main() {
     );
     final context = tester.element(find.byType(BudgetsScreen));
     expect(bar.color, Theme.of(context).colorScheme.error);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('trống thì hiện hướng dẫn, đổi tháng được', (tester) async {
     await pumpScreen(tester);
@@ -130,7 +131,7 @@ void main() {
     await tester.tap(find.byTooltip('Tháng sau'));
     await settle(tester);
     expect(find.text('Tháng 11/2025'), findsOneWidget);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('sao chép hạn mức tháng trước', (tester) async {
     await tester.runAsync(() async {
@@ -156,7 +157,7 @@ void main() {
     expect(find.text('Còn lại 1.500.000đ'), findsOneWidget);
     expect(find.text('Còn lại 500.000đ'), findsOneWidget);
     expect(changes.budgetsVersion, 1);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('thêm hạn mức qua form', (tester) async {
     await pumpScreen(tester);
@@ -180,7 +181,7 @@ void main() {
     expect(find.text('Còn lại 1.800.000đ'), findsOneWidget);
     final saved = await tester.runAsync(() => budgets.getForMonth('2025-10'));
     expect(saved!.single.limitAmount, 1800000);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('thiếu loại hoặc số tiền thì báo lỗi', (tester) async {
     await pumpScreen(tester);
@@ -190,7 +191,8 @@ void main() {
     expect(find.text('Chọn loại ngân sách'), findsOneWidget);
     expect(find.text('Nhập số tiền'), findsOneWidget);
     expect(find.byType(BudgetFormScreen), findsOneWidget);
-  });
+    await waitForScrollbarFade(tester);
+  }, variant: bothPlatforms);
 
   testWidgets('nhóm Khác: tự tạo ngân sách riêng rồi nhập số tiền', (
     tester,
@@ -237,7 +239,7 @@ void main() {
     final cats = await tester.runAsync(txs.getCategories);
     expect(cats!.last.name, 'Cà phê');
     expect(cats.last.icon, kCategoryIcons[7].codePoint);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('tự tạo trùng tên thì báo lỗi, không đóng màn', (tester) async {
     await pumpScreen(tester);
@@ -255,7 +257,8 @@ void main() {
     expect(find.byType(CategoryFormScreen), findsOneWidget);
     final cats = await tester.runAsync(txs.getCategories);
     expect(cats, hasLength(6));
-  });
+    await waitForScrollbarFade(tester);
+  }, variant: bothPlatforms);
 
   test('BudgetsProvider: đã tải rồi thì mỗi lần tải lại báo một lần', () async {
     var count = 0;

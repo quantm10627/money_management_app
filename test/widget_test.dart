@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'helpers/platforms.dart';
 import 'helpers/test_db.dart';
 
 void main() {
@@ -36,5 +37,5 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.widgetWithText(AppBar, 'Ngân sách'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
-  });
+  }, variant: bothPlatforms);
 }

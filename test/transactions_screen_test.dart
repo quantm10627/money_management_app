@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'helpers/platforms.dart';
 import 'helpers/keypad.dart';
 import 'helpers/test_db.dart';
 
@@ -131,7 +132,7 @@ void main() {
     expect(find.text('4.000.000đ'), findsOneWidget);
 
     await tearDownApp(tester);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('bấm vào dòng để sửa số tiền', (tester) async {
     await setUpApp(tester, seed: seed12);
@@ -157,7 +158,7 @@ void main() {
     expect(stored!.map((t) => t.amount), containsAll([2000000, 3000000]));
 
     await tearDownApp(tester);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('vuốt để xóa, có xác nhận', (tester) async {
     await setUpApp(tester, seed: seed12);
@@ -185,7 +186,7 @@ void main() {
     expect(stored!.single.amount, 3000000);
 
     await tearDownApp(tester);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('nút + thêm giao dịch vào hôm nay', (tester) async {
     await setUpApp(tester);
@@ -207,7 +208,7 @@ void main() {
     expect(find.text('Di chuyển'), findsOneWidget);
 
     await tearDownApp(tester);
-  });
+  }, variant: bothPlatforms);
 
   testWidgets('chọn tháng: không qua tháng sau, lùi về tháng 9', (
     tester,
@@ -231,5 +232,5 @@ void main() {
     expect(find.byType(TransactionTile), findsNWidgets(2));
 
     await tearDownApp(tester);
-  });
+  }, variant: bothPlatforms);
 }

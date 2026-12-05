@@ -46,3 +46,8 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pump();
 }
+
+/// Chờ các hiệu ứng hẹn giờ (thanh cuộn iOS mờ dần sau khi cuộn) chạy xong,
+/// để test không kết thúc khi còn Timer.
+Future<void> waitForScrollbarFade(WidgetTester tester) =>
+    tester.pump(const Duration(seconds: 3));

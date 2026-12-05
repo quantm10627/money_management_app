@@ -16,6 +16,13 @@ import '../utils/amount_expression.dart';
 ///
 /// Nút cuối là `=` khi đang có phép tính (bấm để ra kết quả), còn lại là ✓
 /// (gọi [onDone]).
+/// Nút Back có chỉ đóng bàn phím (thay vì thoát form) hay không.
+///
+/// Chỉ trên Android (nút Back hệ thống). Trên iOS không chặn, vì chặn pop sẽ
+/// khóa luôn thao tác vuốt từ mép trái để quay lại.
+bool keypadInterceptsBack(BuildContext context, {required bool keypadOpen}) =>
+    keypadOpen && Theme.of(context).platform == TargetPlatform.android;
+
 class MoneyKeypad extends StatelessWidget {
   final AmountExpression expression;
   final VoidCallback onDone;

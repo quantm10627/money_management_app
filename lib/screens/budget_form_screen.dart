@@ -114,7 +114,7 @@ class _BudgetFormScreenState extends State<BudgetFormScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_keypadOpen,
+      canPop: !keypadInterceptsBack(context, keypadOpen: _keypadOpen),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _setKeypad(false);
       },

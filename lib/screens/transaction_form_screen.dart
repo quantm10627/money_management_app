@@ -131,8 +131,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return PopScope(
-      // Bàn phím đang mở thì nút Back chỉ đóng bàn phím.
-      canPop: !_keypadOpen,
+      // Android: bàn phím đang mở thì nút Back chỉ đóng bàn phím.
+      canPop: !keypadInterceptsBack(context, keypadOpen: _keypadOpen),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _setKeypad(false);
       },
