@@ -4,12 +4,17 @@ import 'package:expense_app/models/budget.dart';
 import 'package:expense_app/models/transaction_item.dart';
 import 'package:expense_app/providers/budgets_provider.dart';
 import 'package:expense_app/providers/data_changes.dart';
+import 'package:expense_app/models/category.dart';
+import 'package:expense_app/screens/budget_form_screen.dart';
 import 'package:expense_app/screens/budgets_screen.dart';
+import 'package:expense_app/screens/category_form_screen.dart';
+import 'package:expense_app/widgets/money_keypad.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'helpers/keypad.dart';
 import 'helpers/test_db.dart';
 
 void main() {
@@ -159,17 +164,15 @@ void main() {
     await tester.tap(find.text('Thêm hạn mức'));
     await tester.pumpAndSettle();
     expect(find.text('Thêm hạn mức'), findsWidgets);
+    expect(find.byType(MoneyKeypad), findsNothing);
 
-    await tester.tap(find.byKey(const Key('budget_category')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ăn uống').last);
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('budget_amount')), '1800000');
-    await tester.pump();
+    // Chọn loại thì bàn phím số mở để nhập tiền ngay.
+    await tapVisible(tester, find.byKey(const Key('budget-category-1')));
+    expect(find.byType(MoneyKeypad), findsOneWidget);
+    await typeOnKeypad(tester, '1800000', fieldKey: const Key('budget_amount'));
     expect(find.text('1.800.000'), findsOneWidget);
 
-    await tester.tap(find.text('Lưu'));
+    await tapVisible(tester, find.byKey(const Key('budget_save')));
     await settle(tester);
     await tester.pumpAndSettle();
 
@@ -177,5 +180,80 @@ void main() {
     expect(find.text('Còn lại 1.800.000đ'), findsOneWidget);
     final saved = await tester.runAsync(() => budgets.getForMonth('2025-10'));
     expect(saved!.single.limitAmount, 1800000);
+  });
+
+  testWidgets('thiếu loại hoặc số tiền thì báo lỗi', (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.text('Thêm hạn mức'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('budget_save')));
+    expect(find.text('Chọn loại ngân sách'), findsOneWidget);
+    expect(find.text('Nhập số tiền'), findsOneWidget);
+    expect(find.byType(BudgetFormScreen), findsOneWidget);
+  });
+
+  testWidgets('nhóm Khác: tự tạo ngân sách riêng rồi nhập số tiền', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await tester.tap(find.text('Thêm hạn mức'));
+    await tester.pumpAndSettle();
+    expect(find.text('Khác'), findsWidgets);
+
+    await tapVisible(tester, find.byKey(const Key('budget_custom')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tạo ngân sách riêng'), findsOneWidget);
+    expect(find.text('Biểu tượng'), findsOneWidget);
+
+    // Bỏ trống tên thì báo lỗi.
+    await tester.tap(find.byKey(const Key('category_done')));
+    await tester.pump();
+    expect(find.text('Nhập tên ngân sách'), findsOneWidget);
+
+    // Dòng 1 chọn icon, dòng 2 nhập tên.
+    await tester.tap(find.byKey(const Key('icon-7')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('category_name')), ' Cà phê ');
+    await tester.tap(find.byKey(const Key('category_done')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    // Quay lại form: loại mới đã chọn sẵn, bàn phím mở để nhập tiền.
+    expect(find.byType(CategoryFormScreen), findsNothing);
+    final chip = tester.widget<ChoiceChip>(
+      find.byKey(const Key('budget-category-7')),
+    );
+    expect(chip.selected, isTrue);
+    expect(find.byType(MoneyKeypad), findsOneWidget);
+    expect(changes.categoriesVersion, 1);
+
+    await typeOnKeypad(tester, '500000', fieldKey: const Key('budget_amount'));
+    await tapVisible(tester, find.byKey(const Key('budget_save')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cà phê'), findsOneWidget);
+    expect(find.text('Còn lại 500.000đ'), findsOneWidget);
+    final cats = await tester.runAsync(txs.getCategories);
+    expect(cats!.last.name, 'Cà phê');
+    expect(cats.last.icon, kCategoryIcons[7].codePoint);
+  });
+
+  testWidgets('tự tạo trùng tên thì báo lỗi, không đóng màn', (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.text('Thêm hạn mức'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('budget_custom')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('category_name')), 'ăn uống');
+    await tester.tap(find.byKey(const Key('category_done')));
+    await settle(tester);
+    await tester.pump();
+
+    expect(find.text('Đã có loại "ăn uống"'), findsOneWidget);
+    expect(find.byType(CategoryFormScreen), findsOneWidget);
+    final cats = await tester.runAsync(txs.getCategories);
+    expect(cats, hasLength(6));
   });
 }

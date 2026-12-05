@@ -15,6 +15,25 @@ class TransactionRepository {
     return rows.map(Category.fromMap).toList();
   }
 
+  /// Thêm loại dịch vụ người dùng tự tạo. Tên được cắt khoảng trắng hai đầu;
+  /// tên rỗng, quá dài hoặc icon ngoài [kCategoryIcons] ném [ArgumentError];
+  /// trùng tên (không phân biệt hoa thường) ném [CategoryNameTakenException].
+  Future<Category> insertCategory(String name, int icon) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > kCategoryNameMaxLength) {
+      throw ArgumentError.value(name, 'name', 'độ dài không hợp lệ');
+    }
+    if (!kCategoryIcons.any((i) => i.codePoint == icon)) {
+      throw ArgumentError.value(icon, 'icon', 'không có trong kCategoryIcons');
+    }
+    final existing = await getCategories();
+    if (existing.any((c) => sameCategoryName(c.name, trimmed))) {
+      throw CategoryNameTakenException(trimmed);
+    }
+    final id = await db.insert('categories', {'name': trimmed, 'icon': icon});
+    return Category(id: id, name: trimmed, icon: icon);
+  }
+
   /// Thêm giao dịch, trả về bản ghi có `id`.
   Future<TransactionItem> insert(TransactionItem item) async {
     _validate(item);
@@ -66,4 +85,18 @@ class TransactionRepository {
       throw ArgumentError.value(item.amount, 'amount', 'phải lớn hơn 0');
     }
   }
+}
+
+/// So tên loại không phân biệt hoa thường và khoảng trắng hai đầu. So bằng
+/// Dart (Unicode) vì `lower()` của SQLite chỉ xử lý chữ ASCII.
+bool sameCategoryName(String a, String b) =>
+    a.trim().toLowerCase() == b.trim().toLowerCase();
+
+/// Đã có loại dịch vụ trùng tên.
+class CategoryNameTakenException implements Exception {
+  final String name;
+  const CategoryNameTakenException(this.name);
+
+  @override
+  String toString() => 'CategoryNameTakenException: $name';
 }

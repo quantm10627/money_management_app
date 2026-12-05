@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart';
 class DataChanges extends ChangeNotifier {
   int _transactionsVersion = 0;
   int _budgetsVersion = 0;
+  int _categoriesVersion = 0;
 
   int get transactionsVersion => _transactionsVersion;
   int get budgetsVersion => _budgetsVersion;
+  int get categoriesVersion => _categoriesVersion;
 
   void transactionsChanged() {
     _transactionsVersion++;
@@ -17,6 +19,12 @@ class DataChanges extends ChangeNotifier {
 
   void budgetsChanged() {
     _budgetsVersion++;
+    notifyListeners();
+  }
+
+  /// Có loại dịch vụ mới (người dùng tự tạo).
+  void categoriesChanged() {
+    _categoriesVersion++;
     notifyListeners();
   }
 }

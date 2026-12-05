@@ -1,3 +1,4 @@
+import 'package:expense_app/models/category.dart';
 import 'package:expense_app/data/transaction_repository.dart';
 import 'package:expense_app/models/transaction_item.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,5 +70,52 @@ void main() {
 
     final list = await repo.getByMonth(DateTime(2025, 10, 20));
     expect(list.map((t) => t.amount).toList(), [3, 4, 2]);
+  });
+
+  group('insertCategory', () {
+    final coffee = kCategoryIcons[6].codePoint;
+
+    test('thêm loại tự tạo, cắt khoảng trắng, đọc lại được', () async {
+      final c = await repo.insertCategory('  Cà phê  ', coffee);
+      expect(c.id, 7);
+      expect(c.name, 'Cà phê');
+      expect(c.isCustom, isTrue);
+      final all = await repo.getCategories();
+      expect(all.last, c);
+      expect(all.first.isCustom, isFalse);
+    });
+
+    test(
+      'trùng tên (không phân biệt hoa thường, có dấu) thì báo lỗi',
+      () async {
+        await repo.insertCategory('Cà phê', coffee);
+        expect(
+          () => repo.insertCategory('CÀ PHÊ', coffee),
+          throwsA(isA<CategoryNameTakenException>()),
+        );
+        expect(
+          () => repo.insertCategory('khác', coffee),
+          throwsA(isA<CategoryNameTakenException>()),
+        );
+      },
+    );
+
+    test('tên rỗng, quá dài hoặc icon lạ thì ArgumentError', () async {
+      expect(() => repo.insertCategory('   ', coffee), throwsArgumentError);
+      expect(
+        () => repo.insertCategory('x' * (kCategoryNameMaxLength + 1), coffee),
+        throwsArgumentError,
+      );
+      expect(() => repo.insertCategory('Lạ', 0x1234), throwsArgumentError);
+      expect(await repo.getCategories(), hasLength(6));
+    });
+
+    test('dùng được cho giao dịch', () async {
+      final c = await repo.insertCategory('Thú cưng', coffee);
+      final saved = await repo.insert(
+        tx(90000, DateTime(2025, 10, 1), category: c.id),
+      );
+      expect((await repo.getById(saved.id!))!.categoryId, c.id);
+    });
   });
 }

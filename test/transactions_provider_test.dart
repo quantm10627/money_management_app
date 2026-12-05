@@ -1,3 +1,4 @@
+import 'package:expense_app/models/category.dart';
 import 'package:expense_app/data/transaction_repository.dart';
 import 'package:expense_app/models/transaction_item.dart';
 import 'package:expense_app/providers/data_changes.dart';
@@ -96,5 +97,14 @@ void main() {
     other.dispose();
     // Không ném lỗi "used after disposed".
     changes.transactionsChanged();
+  });
+
+  test('có loại tự tạo (categoriesChanged) thì tải lại loại dịch vụ', () async {
+    await provider.load();
+    final c = await repo.insertCategory('Cà phê', kCategoryIcons[6].codePoint);
+    changes.categoriesChanged();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(provider.categories, hasLength(7));
+    expect(provider.categoriesById[c.id]!.name, 'Cà phê');
   });
 }

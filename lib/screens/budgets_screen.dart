@@ -100,9 +100,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
               FilledButton.icon(
                 icon: const Icon(Icons.add),
                 label: const Text('Thêm hạn mức'),
-                onPressed: provider.categoriesWithoutBudget.isEmpty
-                    ? null
-                    : () => _openForm(),
+                // Luôn bấm được: hết loại có sẵn thì vẫn tự tạo được loại mới.
+                onPressed: () => _openForm(),
               ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.copy_all_outlined),

@@ -1,3 +1,5 @@
+import 'package:expense_app/models/category.dart';
+import 'package:expense_app/data/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -47,5 +49,14 @@ void main() {
       }),
       throwsA(isA<DatabaseException>()),
     );
+  });
+
+  test('seed khớp kSeedCategoryCount và đầu bảng kCategoryIcons', () {
+    expect(AppDatabase.seedCategories, hasLength(kSeedCategoryCount));
+    for (final (i, (_, icon)) in AppDatabase.seedCategories.indexed) {
+      expect(kCategoryIcons[i], icon);
+    }
+    // Không có icon trùng trong bảng chọn.
+    expect(kCategoryIcons.toSet(), hasLength(kCategoryIcons.length));
   });
 }

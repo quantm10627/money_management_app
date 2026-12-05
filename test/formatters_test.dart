@@ -13,19 +13,10 @@ void main() {
     });
   });
 
-  group('parseMoney', () {
-    test('bỏ ký tự không phải số', () {
-      expect(parseMoney('1.000.000'), 1000000);
-      expect(parseMoney('150.000đ'), 150000);
-      expect(parseMoney(''), isNull);
-      expect(parseMoney('abc'), isNull);
-    });
-
-    test('formatThousands và parseMoney là nghịch đảo', () {
-      for (final v in [1, 999, 1000, 123456789]) {
-        expect(parseMoney(formatThousands(v)), v);
-      }
-    });
+  test('formatThousands', () {
+    expect(formatThousands(1), '1');
+    expect(formatThousands(1000), '1.000');
+    expect(formatThousands(123456789), '123.456.789');
   });
 
   group('thời gian', () {

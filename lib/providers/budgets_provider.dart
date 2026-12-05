@@ -22,6 +22,7 @@ class BudgetsProvider extends ChangeNotifier {
   int _loadToken = 0;
   late int _seenTransactions;
   late int _seenBudgets;
+  late int _seenCategories;
 
   BudgetsProvider(
     this.repo,
@@ -31,6 +32,7 @@ class BudgetsProvider extends ChangeNotifier {
   }) : _month = startOfMonth((clock ?? DateTime.now)()) {
     _seenTransactions = changes.transactionsVersion;
     _seenBudgets = changes.budgetsVersion;
+    _seenCategories = changes.categoriesVersion;
     changes.addListener(_onDataChanged);
   }
 
@@ -101,6 +103,17 @@ class BudgetsProvider extends ChangeNotifier {
     return count;
   }
 
+  /// Tạo loại dịch vụ riêng (nhóm "Khác"). Ném
+  /// [CategoryNameTakenException] nếu trùng tên.
+  Future<Category> createCategory(String name, int icon) async {
+    final category = await txRepo.insertCategory(name, icon);
+    _categories = [..._categories, category];
+    _seenCategories = changes.categoriesVersion + 1;
+    changes.categoriesChanged();
+    _notify();
+    return category;
+  }
+
   Future<void> _afterWrite() {
     // Đánh dấu trước để listener không tải lại lần nữa.
     _seenBudgets = changes.budgetsVersion + 1;
@@ -110,11 +123,16 @@ class BudgetsProvider extends ChangeNotifier {
 
   void _onDataChanged() {
     if (changes.transactionsVersion == _seenTransactions &&
-        changes.budgetsVersion == _seenBudgets) {
+        changes.budgetsVersion == _seenBudgets &&
+        changes.categoriesVersion == _seenCategories) {
       return;
+    }
+    if (changes.categoriesVersion != _seenCategories) {
+      _categories = const []; // load() sẽ đọc lại loại dịch vụ
     }
     _seenTransactions = changes.transactionsVersion;
     _seenBudgets = changes.budgetsVersion;
+    _seenCategories = changes.categoriesVersion;
     load();
   }
 

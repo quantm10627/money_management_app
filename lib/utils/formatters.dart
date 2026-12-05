@@ -12,17 +12,9 @@ String formatMoney(int amount) {
   return '${amount < 0 ? '-' : ''}$digitsđ';
 }
 
-/// `1000000` → `1.000.000` (không có đơn vị, dùng cho ô nhập).
+/// `1000000` → `1.000.000` (không có đơn vị, dùng cho ô nhập tiền).
 String formatThousands(int amount) =>
     _thousands.format(amount).replaceAll(',', '.');
-
-/// Đọc số tiền từ chuỗi người dùng nhập (`1.000.000`, `1000000đ`...).
-/// Trả về null nếu không có chữ số nào.
-int? parseMoney(String input) {
-  final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
-  if (digits.isEmpty) return null;
-  return int.tryParse(digits);
-}
 
 /// `HH:mm`.
 String formatTime(DateTime t) => DateFormat('HH:mm').format(t);

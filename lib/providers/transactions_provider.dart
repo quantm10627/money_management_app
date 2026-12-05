@@ -21,12 +21,14 @@ class TransactionsProvider extends ChangeNotifier {
   bool _loaded = false;
   bool _disposed = false;
   int _seenVersion;
+  int _seenCategoriesVersion;
   int _loadToken = 0;
 
   TransactionsProvider(this._repo, this._changes, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now,
       _month = startOfMonth((clock ?? DateTime.now)()),
-      _seenVersion = _changes.transactionsVersion {
+      _seenVersion = _changes.transactionsVersion,
+      _seenCategoriesVersion = _changes.categoriesVersion {
     _changes.addListener(_onDataChanged);
   }
 
@@ -118,10 +120,17 @@ class TransactionsProvider extends ChangeNotifier {
   }
 
   void _onDataChanged() {
-    final version = _changes.transactionsVersion;
-    if (version == _seenVersion) return;
-    _seenVersion = version;
-    load();
+    var reload = false;
+    if (_changes.categoriesVersion != _seenCategoriesVersion) {
+      _seenCategoriesVersion = _changes.categoriesVersion;
+      _categories = const []; // load() sẽ đọc lại loại dịch vụ
+      reload = true;
+    }
+    if (_changes.transactionsVersion != _seenVersion) {
+      _seenVersion = _changes.transactionsVersion;
+      reload = true;
+    }
+    if (reload) load();
   }
 
   void _notify() {
